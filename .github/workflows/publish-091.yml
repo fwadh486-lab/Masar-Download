@@ -1,0 +1,24 @@
+name: Publish Masar 0.9.1
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-091.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify and extract APK
+        run: |
+          curl --fail --location --retry 2 --max-time 90 'https://sdmntprindiasocentral.oaiusercontent.com/files/00000000-ba90-8211-a786-7012e996b1e1/raw?se=2026-12-08T16%3A58%3A43Z&sp=r&sv=2026-06-06&sr=b&scid=f6b43922-149c-577d-9f6f-1fef41dc02c2&skoid=27fbae2c-124f-4566-a0d8-1b07a5a41c53&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2026-12-08T02%3A42%3A48Z&ske=2026-12-09T02%3A42%3A48Z&sks=b&skv=2026-06-06&sig=A/sKYUB0K96JYKFhFSO3hoqA0Tqfc4RaUInhXOlAK/M%3D' -o /tmp/masar.zip
+          unzip -p /tmp/masar.zip app-debug.apk > /tmp/Masar.apk
+          echo 'e2b5040e49643d964eaec82b7022b7f0eeecd25ea14ebe4510e93b7d06c8c847  /tmp/Masar.apk' | sha256sum -c -
+      - name: Publish verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.9.1 /tmp/Masar.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'MASAR V0.9.1' --notes 'نسخة تجريبية مستقلة. لوحة الدوام وHUD والنسخ الاحتياطي والملاحظات المصورة والخرائط المحلية. تنبيه: تغير مفتاح التوقيع منذ 0.8.0؛ صدّر ملفات GPX وتقاريرك قبل إزالة الإصدار السابق إن رفض Android التحديث. Powered by Hatem Fouad.' --latest
+          gh release view v0.9.1 --repo "$GITHUB_REPOSITORY" --json url,assets
